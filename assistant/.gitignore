@@ -1,0 +1,7 @@
+.env
+assistant.log
+playlists.json
+__pycache__/
+apps_cache.json
+folders.json
+shortcuts.json

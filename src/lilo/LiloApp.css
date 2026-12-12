@@ -1,0 +1,802 @@
+/* Lilo's window, after the design canvas. Colours are in colors.css. */
+.lilo {
+  display: flex;
+  height: calc(100vh - var(--titlebar, 0px));
+  box-sizing: border-box;
+  background: var(--l-side);
+  color: var(--l-text);
+  font-family: "Geist Variable", system-ui, sans-serif;
+  font-size: 15px;
+  cursor: default;
+}
+@layer base {
+  .lilo button {
+    font: inherit;
+    cursor: pointer;
+  }
+}
+.lilo button:focus-visible,
+.lilo input:focus-visible {
+  outline: 2px solid var(--l-accent);
+  outline-offset: 2px;
+}
+.lside {
+  flex: none;
+  width: 184px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 6px 10px 12px;
+}
+.collapsed .lside {
+  width: 60px;
+}
+.collapsed .llabel {
+  display: none;
+}
+.lilo.collapsed nav button {
+  justify-content: center;
+}
+/* The mark: the same bars as the app icon. */
+.lbrand svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.lbrand rect {
+  fill: var(--l-logo-bg);
+}
+.lbrand path {
+  fill: none;
+  stroke: #d97757;
+  stroke-width: 13;
+  stroke-linecap: round;
+}
+.lbrand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+  font-size: 22px;
+  font-weight: 600;
+}
+.lilo nav {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lilo nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--l-text-2);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: start;
+}
+.lilo nav button:last-child {
+  margin-top: auto;
+}
+.lilo nav button:hover {
+  background: var(--l-hover);
+}
+.lilo nav button[aria-pressed="true"] {
+  background: var(--l-active);
+  color: var(--l-text);
+}
+.lmain {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  margin: 0 8px 8px 0;
+  padding: 28px 32px;
+  border: 1px solid var(--l-line);
+  border-radius: 16px;
+  background: var(--l-panel);
+}
+.lpage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 24px;
+}
+.lpage h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+}
+.lpage h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--l-muted);
+}
+.lhero {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--l-muted);
+}
+.lpage .lhero h1 {
+  color: var(--l-text);
+  letter-spacing: -0.01em;
+}
+.lhero kbd {
+  display: inline-block;
+  padding: 1px 8px;
+  margin: 0 6px;
+  border: 1px solid var(--l-line-2);
+  border-radius: 8px;
+  background: var(--l-card);
+  color: var(--l-text);
+  font: inherit;
+  font-weight: 500;
+}
+.lsection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+.lcard {
+  border: 1px solid var(--l-line);
+  border-radius: 16px;
+  background: var(--l-card);
+}
+.lidea {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+}
+.lname {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.lsub,
+.ltime,
+.lhint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--l-muted);
+}
+.lhint {
+  font-size: 14px;
+}
+.llist .lline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--l-line);
+}
+.llist .lline:last-child {
+  border-bottom: 0;
+}
+.lsaid {
+  flex: 1;
+  min-width: 0;
+  user-select: text;
+}
+.lfrom,
+.lto {
+  flex: 1 1 180px;
+  overflow-wrap: anywhere;
+}
+.lfrom {
+  color: var(--l-muted);
+}
+.lto {
+  font-weight: 500;
+}
+.lilo .lpill,
+.lilo .lplain,
+.lilo .lkey,
+.lilo .lprimary,
+.lilo .lpreset {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--l-line-2);
+  border-radius: 12px;
+  background: var(--l-card);
+  color: var(--l-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.lilo .lpill {
+  min-width: 64px;
+  border-radius: 22px;
+}
+.lilo .lpill.on,
+.lilo .lprimary {
+  border-color: var(--l-primary);
+  background: var(--l-primary);
+  color: var(--l-on-primary);
+}
+.lilo .lprimary {
+  padding: 0 22px;
+  font-size: 14px;
+}
+.lilo .lkey {
+  min-width: 110px;
+  background: var(--l-panel);
+  color: var(--l-text);
+  font-size: 14px;
+}
+.linput {
+  flex: 1 1 220px;
+  min-width: 0;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--l-line-2);
+  border-radius: 12px;
+  background: var(--l-card);
+  color: var(--l-text);
+  font: inherit;
+  user-select: text;
+}
+.lform,
+.lbuttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ltitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.llist .lentry {
+  flex-wrap: nowrap;
+  padding: 8px 8px 8px 20px;
+}
+.lentry .ltime {
+  flex: none;
+  width: 64px;
+}
+.lentry .lsaid {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ledit {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 2px;
+}
+.ledit .linput {
+  flex: 1;
+}
+.lactions {
+  flex: none;
+  display: flex;
+}
+.lilo .lghost {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--l-muted);
+}
+.lilo .lghost:hover:enabled {
+  background: var(--l-hover);
+  color: var(--l-text);
+}
+.lilo .lghost[aria-pressed="true"] {
+  color: var(--l-text);
+}
+.lilo .lghost:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.lrow > :first-child {
+  min-width: 0;
+}
+.lrow > :last-child {
+  flex: none;
+  align-items: center;
+}
+.lilo .lround,
+.lilo .licon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+.lilo .lround {
+  border: 0;
+  background: var(--l-primary);
+  color: var(--l-on-primary);
+}
+.lilo .licon {
+  border: 0;
+  background: transparent;
+  color: var(--l-muted);
+}
+.lilo .licon:hover {
+  background: var(--l-danger-wash);
+  color: var(--l-danger);
+}
+.lnew {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+.lwarn {
+  font-size: 13px;
+  color: var(--l-danger);
+}
+.lnote {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--l-ok-wash);
+  color: var(--l-accent);
+  font-size: 14px;
+}
+.lempty {
+  padding: 24px;
+  border: 1px dashed var(--l-line-2);
+  border-radius: 16px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--l-muted);
+}
+.lpreview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 28px;
+  border-radius: 16px;
+  background: #2b3448;
+}
+.lpreview-wave {
+  width: 104px;
+  height: 32px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.lpreview-wave span {
+  width: 3px;
+  border-radius: 2px;
+}
+.lpreview-answer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 28px;
+  border-radius: 24px;
+  font-family: "Geist Mono Variable", ui-monospace, monospace;
+  font-size: 11px;
+}
+.lpreview-answer strong {
+  font-size: 30px;
+  font-weight: 600;
+}
+.lilo .lpreset {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-width: 2px;
+  border-color: var(--l-line);
+  border-radius: 22px;
+  color: var(--l-text);
+  font-size: 14px;
+}
+.lilo .lpreset.on {
+  border-color: var(--l-primary);
+}
+.lpreset span {
+  width: 10px;
+  height: 10px;
+  border: 3px solid;
+  border-radius: 8px;
+}
+.llist .lcolor input {
+  width: 64px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.lrow.asking {
+  border-color: var(--l-danger-line);
+  background: var(--l-danger-wash);
+}
+.lrow.asking .lsub {
+  color: var(--l-danger);
+}
+.lilo .lactions .licon:not(.solid):hover {
+  background: var(--l-danger-wash);
+  color: var(--l-text);
+}
+.lilo .licon.solid,
+.lilo .licon.solid:hover {
+  background: #9a3412;
+  color: #fff;
+}
+/* Narrower than the app window ever gets, such as a preview pane: icons only,
+ * so the text keeps its room. */
+@media (max-width: 640px) {
+  .lside {
+    width: 60px;
+  }
+  .llabel {
+    display: none;
+  }
+  .lilo nav button {
+    justify-content: center;
+  }
+  .lmain {
+    padding: 20px 14px;
+  }
+}
+.lstats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+.lstats.wide {
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+}
+.lstat {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 20px;
+  font-size: 14px;
+}
+.lstat strong {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.lpage .lstat h2 {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.lstat h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+.lsplit {
+  display: flex;
+  gap: 3px;
+  height: 14px;
+  margin: auto 0 10px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--l-hover);
+}
+.lsplit span {
+  min-width: 0;
+  flex-basis: 0;
+  background: var(--l-accent);
+}
+.lsplit span + span,
+.lpart + .lpart::before {
+  background: color-mix(in srgb, var(--l-accent) 40%, var(--l-hover));
+}
+.lpart {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lpart::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--l-accent);
+}
+.lgauge {
+  width: 100%;
+  margin: auto;
+  text-align: center;
+}
+.lgauge svg {
+  display: block;
+  width: 100%;
+  max-width: 130px;
+  margin: 0 auto;
+  fill: none;
+  stroke: var(--l-line);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.lgauge .fill {
+  stroke: var(--l-accent);
+}
+.lgauge div {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--l-muted);
+}
+.lusage {
+  display: grid;
+  grid-template-columns: 96px 1fr 40px;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
+  font-size: 13px;
+}
+.lusage > :last-child {
+  text-align: end;
+  color: var(--l-muted);
+}
+.lbar {
+  height: 14px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--l-hover);
+}
+.lbar span {
+  display: block;
+  height: 100%;
+  border-radius: 7px;
+  background: var(--l-accent);
+}
+.lheat {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 8px;
+  width: 100%;
+  max-width: 620px;
+  margin: auto;
+  font-size: 11px;
+  color: var(--l-muted);
+}
+.lheat-days {
+  grid-area: 2 / 1;
+  display: grid;
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.lheat-days span {
+  align-self: center;
+}
+.lheat-months {
+  grid-area: 1 / 2;
+  display: grid;
+  grid-template-columns: repeat(22, minmax(0, 1fr));
+  gap: 4px;
+  white-space: nowrap;
+}
+.lheat-grid {
+  grid-area: 2 / 2;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, auto);
+  grid-template-columns: repeat(22, minmax(0, 1fr));
+  gap: 4px;
+}
+.lheat-grid i {
+  aspect-ratio: 1;
+}
+.lheat-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding-top: 8px;
+  font-size: 11px;
+  color: var(--l-muted);
+}
+.lheat-legend i {
+  width: 12px;
+  height: 12px;
+}
+.lheat-grid i,
+.lheat-legend i {
+  border-radius: 4px;
+  background: var(--l-hover);
+}
+.lheat-grid i[data-level="1"],
+.lheat-legend i[data-level="1"] {
+  background: color-mix(in srgb, var(--l-accent) 30%, var(--l-hover));
+}
+.lheat-grid i[data-level="2"],
+.lheat-legend i[data-level="2"] {
+  background: color-mix(in srgb, var(--l-accent) 55%, var(--l-hover));
+}
+.lheat-grid i[data-level="3"],
+.lheat-legend i[data-level="3"] {
+  background: color-mix(in srgb, var(--l-accent) 78%, var(--l-hover));
+}
+.lheat-grid i[data-level="4"],
+.lheat-legend i[data-level="4"] {
+  background: var(--l-accent);
+}
+.lheat-grid i.future {
+  visibility: hidden;
+}
+@media (max-width: 900px) {
+  .lstats.wide {
+    grid-template-columns: 1fr;
+  }
+}
+.ltabs {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--l-line);
+}
+.lilo .ltabs button {
+  padding: 0 0 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--l-muted);
+  cursor: pointer;
+}
+.lilo .ltabs button[aria-pressed="true"] {
+  border-bottom-color: var(--l-text);
+  color: var(--l-text);
+}
+.llock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  text-align: center;
+}
+.llock .lbar {
+  align-self: stretch;
+  height: 10px;
+  margin-bottom: 8px;
+}
+.llock strong {
+  font-size: 30px;
+  font-weight: 600;
+}
+.lpage.lfill {
+  min-height: 100%;
+  padding-bottom: 0;
+}
+/* The cards share whatever height the window has left. */
+.lvoice {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(min-content, 1fr);
+  gap: 12px;
+}
+.lvoice .lprofile,
+.lvoice .lbig,
+.lvoice .lveil {
+  margin: auto 0;
+}
+@media (max-width: 900px) {
+  .lvoice {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.lvoice .lwide {
+  grid-column: 1 / -1;
+}
+.lprofile {
+  max-width: 70ch;
+  font-size: 18px;
+  line-height: 1.5;
+}
+.lbig {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.lveil {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 0;
+  filter: blur(5px);
+}
+.lveil i {
+  width: 55%;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--l-line-2);
+}
+.lveil i + i {
+  width: 40%;
+}
+.lforget {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lilo .lforget .lpill.danger {
+  border-color: var(--l-danger);
+  color: var(--l-danger);
+}
+/* On/off for a command: filled and to the right is on. */
+.lilo .lswitch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  padding: 0;
+  margin-inline-end: 4px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--l-active);
+  cursor: pointer;
+}
+.lswitch::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  inset-inline-start: 5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--l-muted);
+  transition:
+    inset-inline-start 0.15s,
+    background-color 0.15s;
+}
+.lilo .lswitch[aria-checked="true"] {
+  background: var(--l-accent);
+}
+.lswitch[aria-checked="true"]::after {
+  inset-inline-start: 23px;
+  background: var(--l-card);
+}
+/* Keyboard focus only, and in grey so it doesn't read as the on colour. */
+.lilo .lswitch:focus-visible {
+  outline-color: var(--l-muted);
+}
+.lgrid > .lnew {
+  grid-column: 1 / -1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lswitch::after {
+    transition: none;
+  }
+}

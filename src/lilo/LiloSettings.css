@@ -1,0 +1,152 @@
+/* The settings pop-up. Handy's controls are reused inside it, so their colour
+ * tokens are redefined here to Lilo's palette. */
+.lshade {
+  position: fixed;
+  inset: var(--titlebar, 0px) 0 0 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(23, 24, 26, 0.32);
+}
+.lset {
+  --color-text: var(--l-text);
+  --color-background: var(--l-card);
+  --color-background-ui: var(--l-control);
+  --color-logo-primary: var(--l-control);
+  --color-mid-gray: #808080;
+  --color-ink-2: var(--l-text-2);
+  --color-ink-3: var(--l-muted);
+  --color-line: var(--l-line);
+  --color-line-strong: var(--l-line-2);
+  --color-wash: var(--l-hover);
+  --color-warning: var(--l-danger);
+  --color-error: var(--l-danger);
+  --color-moss: var(--l-accent);
+  --color-moss-wash: var(--l-ok-wash);
+  --color-warning-wash: var(--l-danger-wash);
+  --color-error-wash: var(--l-danger-wash);
+  display: flex;
+  width: min(940px, 100%);
+  height: min(660px, 100%);
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--l-card);
+  color: var(--l-text);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.24);
+  outline: none;
+}
+.lsetnav {
+  flex: none;
+  width: 188px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 10px 12px;
+  overflow-y: auto;
+  background: var(--l-group);
+  border-inline-end: 1px solid var(--l-line);
+}
+.lsethead {
+  padding: 0 10px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--l-muted);
+}
+.lset .lsetnav > button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--l-text-2);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: start;
+}
+.lset .lsetnav > button:hover {
+  background: var(--l-hover);
+}
+.lset .lsetnav > button[aria-pressed="true"] {
+  background: var(--l-active);
+  color: var(--l-text);
+}
+.lsetfoot {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 10px 0;
+  font-size: 12px;
+  color: var(--l-muted);
+}
+.lsetmain {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lilo .lsetclose {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+}
+.lsettitle {
+  margin: 0;
+  padding: 24px 28px 16px;
+  font-size: 24px;
+  font-weight: 600;
+}
+.lsetbody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 0 28px 28px;
+}
+.lsetbody > * {
+  flex: none;
+}
+/* The model table scrolls itself. */
+.lsetbody.fill {
+  overflow: hidden;
+  padding-top: 52px;
+  padding-bottom: 8px;
+}
+.lsetbody.fill > * {
+  flex: 1;
+  min-height: 0;
+}
+.lsetbody .settings-card {
+  border: 0;
+  border-radius: 14px;
+  background: var(--l-group);
+}
+.lsetbody .settings-card > div > * {
+  padding-block: 12px;
+}
+/* Pages with their own heading don't repeat the pop-up's. */
+.lsetbody .lpage h1 {
+  display: none;
+}
+.lsetbody .lpage {
+  padding-bottom: 0;
+}
+/* The shared switch keeps a thick coloured ring after a click. Drop it, and
+ * leave a thin grey one for the keyboard. */
+.lset .peer:focus + div {
+  box-shadow: none;
+}
+.lset .peer:focus-visible + div {
+  box-shadow: 0 0 0 1px var(--l-muted);
+}

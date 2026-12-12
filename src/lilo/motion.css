@@ -1,0 +1,100 @@
+/* Lilo's movement: short and quiet. Everything sits inside the motion query, so
+ * Windows' "animation effects off" leaves the window still. */
+@media (prefers-reduced-motion: no-preference) {
+  .lside {
+    transition: width 0.22s ease;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .lilo button,
+  .lset button,
+  .titlebar button,
+  .lcard,
+  .lentry {
+    transition:
+      background-color 0.16s ease,
+      border-color 0.16s ease,
+      color 0.16s ease,
+      transform 0.12s ease;
+  }
+  .lilo button:not(:disabled):active,
+  .titlebar button.ttheme:active {
+    transform: scale(0.95);
+  }
+
+  /* A page, or the other half of Insights, arriving. */
+  .lpage > * {
+    animation: lrise 0.28s ease backwards;
+  }
+  .lpage > :nth-child(2) {
+    animation-delay: 30ms;
+  }
+  .lpage > :nth-child(3) {
+    animation-delay: 60ms;
+  }
+  .lpage > :nth-child(4) {
+    animation-delay: 90ms;
+  }
+  .lpage > :nth-child(n + 5) {
+    animation-delay: 120ms;
+  }
+  .lnew {
+    animation: lrise 0.2s ease backwards;
+  }
+
+  /* Insights drawing itself. */
+  .lbar span,
+  .lsplit span {
+    transform-origin: left;
+    animation: lgrow 0.6s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  .lgauge .fill {
+    animation: lsweep 0.8s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+
+  /* The settings pop-up. */
+  .lshade {
+    animation: lfade 0.18s ease;
+  }
+  .lshade .lset {
+    animation: lpop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .ttheme svg {
+    animation: lturn 0.3s ease;
+  }
+}
+
+@keyframes lrise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes lfade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes lpop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+@keyframes lgrow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes lsweep {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+@keyframes lturn {
+  from {
+    opacity: 0;
+    transform: rotate(-60deg);
+  }
+}

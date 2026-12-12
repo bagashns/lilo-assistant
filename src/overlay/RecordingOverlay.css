@@ -1,0 +1,1025 @@
+@import "../styles/theme.css";
+
+:root {
+  --s-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* color-mix() tokens need a copy in the @supports block below. */
+  /* Near-opaque app surface (theme.css --color-background at 98%). Auto-flips
+     light/dark with --color-background, so no dark-mode override is needed. */
+  --s-surface: color-mix(in srgb, var(--color-background) 98%, transparent);
+  /* Accent = logo pink; flips automatically via --color-logo-primary. */
+  --s-accent: var(--color-logo-primary);
+  /* The rest come from theme.css, which already follows the theme setting. */
+  --s-accent-soft: color-mix(
+    in srgb,
+    var(--color-logo-primary) 20%,
+    transparent
+  );
+  --s-muted: var(--color-ink-2);
+  --s-faint: var(--color-ink-3);
+  --s-border: var(--color-line);
+  --s-hair: var(--color-wash);
+
+  /* Card geometry — single source of truth for the visible overlay sizes. The
+     native overlay window (overlay.rs) is sized from these: it must be at least
+     the card's max footprint (--ov-work-w for compact, --ov-open-w for Live),
+     since the card is anchored flush to the screen edge in CSS. Keep overlay.rs
+     in sync when these change. */
+  --ov-rest-w: 236px; /* resting compact pill (minimal, recording) -- room for
+                         the mode badge beside the waveform */
+  --ov-pill-w: 236px; /* base width / Live pill before it opens or collapses */
+  --ov-work-w: 250px; /* working pill (transcribing / polishing) -- wide enough to
+                         center longer labels; shared by Live (collapsed) + minimal */
+  --ov-open-w: 392px; /* Live panel, expanded */
+  --ov-base-h: 40px; /* control-row height (.sbase) */
+  --ov-cap-max-h: 64px; /* max height of the scrolling live-text region */
+}
+
+/* No color-mix() in old WebKit; see the fallback in theme.css. */
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  :root {
+    /* Opaque instead of 98%: looks the same. */
+    --s-surface: var(--color-background);
+    --s-accent-soft: rgba(250, 162, 202, 0.2); /* light logo-primary at 20% */
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --s-accent-soft: rgba(242, 140, 187, 0.2); /* dark logo-primary at 20% */
+    }
+  }
+  :root[data-theme="light"] {
+    --s-accent-soft: rgba(250, 162, 202, 0.2);
+  }
+  :root[data-theme="dark"] {
+    --s-accent-soft: rgba(242, 140, 187, 0.2);
+  }
+}
+/* ============================================================
+   Unified overlay stage — one fixed, transparent container shared by the compact
+   pill and the Live panel (both render the same `.scard` base). The card is
+   anchored flush to the screen-edge side (bottom by default, top when placed up
+   top) and centered horizontally, so the visible card sits exactly
+   OVERLAY_*_OFFSET from the screen edge regardless of window height — only the
+   offsets in overlay.rs move it. Pops scale from that edge, so the card is never
+   drawn past it (matters for the 4px top offset on Windows/Linux).
+   ============================================================ */
+.ov-stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center; /* horizontal centering, kept for both forms */
+  align-items: flex-end; /* bottom placement: flush to the bottom edge */
+  /* At fractional display scaling (125%) the viewport rounds up past the window,
+     which would cut off the card's bottom border. */
+  padding-bottom: 3px;
+  font-family: var(--s-font);
+}
+.ov-stage.top {
+  align-items: flex-start; /* top placement: flush to the top edge */
+}
+
+/* Compact pill: fade the whole container in/out (the pill itself never pops or
+   morphs). */
+.ov-fade {
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+.ov-fade.show {
+  opacity: 1;
+}
+
+/* Top placement, Live panel: stack the control pill above the text region so the
+   card grows downward from its top edge (oldest line under the pill, newest at
+   the bottom) — mirroring the bottom overlay's upward flow. The compact pill has
+   no flowing text, so this only affects the Live panel. The text region keeps the
+   same fade + scroll-pin; older lines dissolve up under the pill. */
+.ov-stage.top .scard {
+  /* column-reverse stacks the control pill above the text region. */
+  flex-direction: column-reverse;
+  transform-origin: top center;
+}
+.ov-stage.top .stext-cap {
+  /* Mirror of the bottom overlay (top: 12 / bottom: 0): the first line sits flush
+     under the pill and the breathing room moves below the text. The top fade is
+     off at rest — at zero top padding it would dim the resting first line — and
+     switches on (below) only once text overflows. */
+  padding-top: 0;
+  padding-bottom: 12px;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+/* Once live text overflows, fade older lines up under the pill, matching the
+   bottom overlay's top fade. Gated on `.overflowing` so a short resting line
+   (sitting at the very top) is never dimmed. */
+.ov-stage.top .stext-cap.overflowing {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 18px);
+}
+.ov-stage.top .stext-cap p {
+  /* Top-anchor short text just under the pill; on overflow the cap still pins to
+     the bottom (newest visible) and older lines fade off the top, same as bottom. */
+  margin: 0;
+}
+
+/* Shared base card. Flat: theme surface + hairline border, no shadow or blur. */
+.scard {
+  width: var(--ov-pill-w);
+  /* Never wider than the window: an unaccounted content zoom degrades to a
+     narrower card instead of clipping. 2px = our border (no border-box reset). */
+  max-width: calc(100vw - 2px);
+  border-radius: 24px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  flex: none; /* hold our own width; never let the stage flex shrink the card */
+  transform-origin: bottom center;
+  background: var(--s-surface);
+  border: 1px solid var(--s-border);
+  /* Flat: no drop shadow, no backdrop blur/saturate (was a glassy gradient look). */
+  /* pop-in plays on mount; morph (width/radius) is a transition */
+  animation: scard-pop 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    width 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, width, opacity;
+}
+@keyframes scard-pop {
+  from {
+    opacity: 0;
+    /* Scale from the anchored edge (transform-origin) — never translate past it. */
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.scard.leaving {
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity 240ms ease,
+    transform 300ms ease;
+}
+.scard.open {
+  width: var(--ov-open-w);
+  border-radius: 16px;
+}
+.scard.working {
+  width: var(--ov-work-w);
+  border-radius: 18px;
+}
+
+/* Compact form: two fixed widths so the recording→working change is an animatable
+   width transition (intrinsic max-content can't be transitioned, and every label
+   is short enough to fit the resting pill, so content-sizing produced no visible
+   grow). The resting pill hugs the waveform; the working pill is roomy enough to
+   center the longest label — the .swork-label ellipsis is only a safety net past it.
+   A notice hugs its title instead, so RecordingOverlay.tsx measures that width and
+   sets it inline, which keeps it animatable. */
+.scard.compact {
+  animation: none;
+  width: var(--ov-rest-w);
+}
+.scard.compact.cworking {
+  width: var(--ov-work-w);
+}
+
+/* Notice: badge and title, in the pill and the Live panel. */
+.scard.cnotice {
+  cursor: pointer;
+}
+.scard.cnotice:not(.open) {
+  border-radius: 24px;
+}
+.scard.level-error {
+  --notice: var(--color-error);
+}
+.scard.level-warning {
+  --notice: var(--color-warning);
+}
+.sbase.snotice {
+  grid-template-columns: auto minmax(0, max-content);
+  justify-content: center;
+  gap: 7px;
+  padding: 0 13px;
+}
+.nglyph {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--notice);
+}
+.nlabel {
+  font-size: 12px;
+  color: var(--color-text);
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Measures the full title, since the visible one can be cut off. */
+.nlabel.nprobe {
+  position: absolute;
+  visibility: hidden;
+  overflow: visible;
+}
+.stext-cap .ndetail {
+  display: block;
+  color: var(--s-muted);
+  font-style: normal;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* text region — auto-height open via grid-rows trick; region fades as a whole */
+.stext {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 440ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 260ms ease;
+}
+.scard.open .stext {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.stext-clip {
+  overflow: hidden;
+  min-height: 0;
+}
+.stext-cap {
+  /* Vertical counterpart of the .scard clamp: show fewer lines rather than clip.
+     20px = cap padding (12) + card borders (2) + 6px slack for zoom rounding. */
+  max-height: min(var(--ov-cap-max-h), calc(100vh - var(--ov-base-h) - 20px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  padding-top: 12px;
+  padding-bottom: 0px;
+  padding-left: 14px;
+  padding-right: 14px;
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.35;
+  letter-spacing: -0.003em;
+  color: var(--color-text);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 18px);
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* legacy Edge */
+}
+/* Hide the scrollbar (WebKit/Chromium) — scroll-back is signalled by the fade. */
+.stext-cap::-webkit-scrollbar {
+  display: none;
+}
+.stext-cap p {
+  /* Bottom-anchor the text when it's shorter than the viewport, avoiding the
+     justify-content:flex-end overflow bug that makes the top unscrollable. */
+  margin: auto 0 0;
+}
+.stext-cap .tentative {
+  color: inherit;
+}
+.stext-cap .sloading {
+  color: var(--s-muted);
+}
+.scaret {
+  display: inline-block;
+  width: 2px;
+  height: 1.02em;
+  translate: 0 3px;
+  margin-left: 1px;
+  background: var(--s-accent);
+  border-radius: 2px;
+  animation: scaret-blink 1.05s steps(1) infinite;
+}
+@keyframes scaret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* base row — dot (left) | waveform (center) | timer + cancel (right).
+   Same structure for pill & panel; the dot stays anchored left in both. */
+.sbase {
+  height: var(--ov-base-h);
+  flex: none; /* the control row never squashes; only the text region gives */
+  padding: 0 10px;
+  display: grid;
+  /* Equal side columns (min 22px to hold the cancel button) keep the center item
+     — waveform or label — centered whether the pill is at min width or content-
+     sized. */
+  grid-template-columns: minmax(22px, 1fr) auto minmax(22px, 1fr);
+  align-items: center;
+}
+.sbase-l {
+  display: flex;
+  padding-left: 5px;
+  align-items: center;
+  justify-self: start;
+}
+.sbase-r {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: end;
+}
+.sdot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  box-sizing: border-box;
+  transition:
+    background-color 180ms ease,
+    opacity 180ms ease;
+}
+.sdot.ready {
+  background: var(--s-accent);
+  opacity: 1;
+  animation: sdot-pulse 1.9s infinite;
+}
+/* A quiet neutral dot while the host has not delivered its first sample yet. */
+.sdot.arming {
+  background: var(--s-muted);
+  opacity: 0.45;
+  animation: none;
+}
+@keyframes sdot-pulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--s-accent-soft);
+  }
+  70% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+.stimer {
+  font-size: 12px;
+  color: var(--s-faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 240ms ease 80ms;
+}
+.scard.open .stimer {
+  opacity: 1;
+}
+
+/* Waveform — reactive only after the first microphone callback. While arming,
+   a muted travelling pulse acknowledges the shortcut without pretending that
+   audio levels are already being received. */
+.swave {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding-right: 8px;
+  height: 18px;
+  flex: none;
+}
+.swave i {
+  width: 4px;
+  min-height: 3px;
+  max-height: 18px;
+  border-radius: 2px;
+  background: var(--s-accent);
+  transition:
+    height 80ms linear,
+    background-color 180ms ease,
+    opacity 180ms ease;
+}
+.swave.arming i {
+  height: 6px !important;
+  background: var(--s-muted);
+  opacity: 0.35;
+  animation: swave-arming 900ms ease-in-out infinite;
+}
+.swave.arming i:nth-child(2),
+.swave.arming i:nth-child(8) {
+  animation-delay: 75ms;
+}
+.swave.arming i:nth-child(3),
+.swave.arming i:nth-child(7) {
+  animation-delay: 150ms;
+}
+.swave.arming i:nth-child(4),
+.swave.arming i:nth-child(6) {
+  animation-delay: 225ms;
+}
+.swave.arming i:nth-child(5) {
+  animation-delay: 300ms;
+}
+@keyframes swave-arming {
+  0%,
+  100% {
+    transform: scaleY(0.55);
+    opacity: 0.25;
+  }
+  50% {
+    transform: scaleY(1.5);
+    opacity: 0.7;
+  }
+}
+.sx {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  flex: none;
+  padding: 0;
+  border: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--s-muted);
+  background: var(--s-hair);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 100ms ease;
+}
+.sx svg {
+  width: 9px;
+  height: 9px;
+  display: block;
+}
+.sx:hover {
+  background: var(--s-accent-soft);
+  color: var(--color-text);
+  transform: scale(1.05);
+}
+.sx:active {
+  transform: scale(0.95);
+}
+
+/* Mode colors: teal for dictation, Claude orange for the assistant. */
+.scard.mode-dictate {
+  --s-accent: #14b8a6;
+  --s-accent-soft: rgba(20, 184, 166, 0.2);
+}
+.scard.mode-assistant {
+  --s-accent: #d97757;
+  --s-accent-soft: rgba(217, 119, 87, 0.24);
+}
+.scard.mode-dictate,
+.scard.mode-assistant {
+  border: 1.5px solid var(--s-accent);
+  background:
+    linear-gradient(90deg, var(--s-accent-soft), transparent 70%),
+    var(--s-surface);
+}
+.sbadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--s-accent-soft);
+  color: var(--color-text);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  white-space: nowrap;
+}
+.sbase-l:has(.sbadge) {
+  padding-left: 0;
+}
+
+/* working state (transcribing / polishing) — spinner + label */
+.sspinner {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid var(--s-hair);
+  border-top-color: var(--s-accent);
+  animation: sspin 0.7s linear infinite;
+  flex: none;
+}
+@keyframes sspin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.swork-label {
+  font-size: 12px;
+  color: var(--s-muted);
+  white-space: nowrap;
+  padding: 0 8px; /* breathing room from the spinner / cancel when content-sized */
+  /* Safety net: ellipsize rather than clip if a label exceeds the max pill width. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The island. overlay.rs sizes the window to each state; keep them in step. */
+.island {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: var(--ibg, #0a0a0a);
+  color: var(--itext, #fff);
+  /* One face for the question and the answer. */
+  font-family: "Geist Mono Variable", ui-monospace, monospace;
+  transition:
+    width 0.3s cubic-bezier(0.3, 1.3, 0.5, 1),
+    height 0.3s cubic-bezier(0.3, 1.3, 0.5, 1),
+    border-radius 0.3s;
+}
+.ov-stage.top .island {
+  align-self: flex-start;
+}
+.island.is-idle {
+  width: 64px;
+  height: 8px;
+  border-radius: 4px;
+}
+.island.is-listening {
+  width: 104px;
+  height: 32px;
+  border-radius: 16px;
+}
+.island.is-working {
+  width: 64px;
+  height: 30px;
+  border-radius: 15px;
+}
+/* Results fit their text. Sizes are absolute, not relative to the window,
+   which is resized to match only after they are measured. */
+.island.is-note,
+.island.is-short,
+.island.is-long {
+  width: max-content;
+  max-width: 340px;
+  border-radius: 26px;
+  transition: none;
+  animation: irise 0.25s ease-out;
+}
+.island.is-long {
+  width: 340px;
+  max-height: 140px;
+}
+.island.is-expanded {
+  width: 520px;
+  height: 400px;
+  border: 1px solid
+    color-mix(in srgb, var(--itext, #fff) 15%, var(--ibg, #0a0a0a));
+  border-radius: 28px;
+}
+.iwave,
+.idots {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.iwave i {
+  width: 3px;
+  border-radius: 3px;
+  background: var(--iaccent, #fff);
+  transition: height 80ms linear;
+}
+.iwave.arming i {
+  opacity: 0.35;
+}
+.idots {
+  gap: 4px;
+}
+.idots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--iaccent, #fff);
+  animation: idot 0.9s ease-in-out infinite;
+}
+.idots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.idots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes idot {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes irise {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+.inote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 340px;
+  max-height: 138px;
+  box-sizing: border-box;
+  padding: 8px 32px;
+  overflow: hidden;
+  font-family: "Geist Mono Variable", ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 18px;
+}
+.ishort {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 340px;
+  box-sizing: border-box;
+  padding: 10px 36px;
+  text-align: center;
+  font-family: "Geist Mono Variable", ui-monospace, monospace;
+}
+.icaption,
+.ihead {
+  font-family: "Geist Mono Variable", ui-monospace, monospace;
+  font-size: 11px;
+}
+.icaption {
+  max-width: 266px;
+  color: color-mix(in srgb, var(--itext, #fff) 62%, var(--ibg, #0a0a0a));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ianswer {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow: hidden;
+  max-height: 58px;
+}
+.ianswer.big {
+  font-size: 30px;
+}
+.ihead {
+  align-self: stretch;
+  padding: 12px 82px 0 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ibody {
+  align-self: stretch;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 6px 16px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: text;
+  animation: irise 0.25s ease-out;
+}
+.ibody::-webkit-scrollbar {
+  display: none;
+}
+.is-expanded .ihead {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  flex: none;
+  white-space: normal;
+  font-size: 13px;
+  padding: 24px 68px 20px 24px;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--itext, #fff) 15%, var(--ibg, #0a0a0a));
+}
+.is-expanded .ibody {
+  font-size: 15px;
+  line-height: 1.6;
+  padding: 12px 24px 24px;
+}
+/* Buttons only show while the pointer is on the island. */
+.ibtn {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--itext, #fff) 15%, var(--ibg, #0a0a0a));
+  color: var(--itext, #fff);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.island:hover .ibtn,
+.ibtn:focus-visible,
+.is-expanded .ibtn {
+  opacity: 1;
+}
+.ibtn svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.iclose {
+  top: 8px;
+  right: 10px;
+}
+.iexpand {
+  top: 8px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  background: var(--itext, #fff);
+  color: var(--ibg, #0a0a0a);
+}
+.iexpand svg {
+  width: 14px;
+  height: 14px;
+}
+.is-long .iclose {
+  top: 11px;
+  right: 46px;
+}
+.is-note .iclose {
+  top: 6px;
+  right: 6px;
+}
+.is-listening .iclose {
+  top: 5px;
+  right: 4px;
+}
+.is-working .iclose {
+  top: 4px;
+  right: 21px;
+}
+.is-expanded .iclose {
+  top: 12px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+}
+.is-expanded .iclose svg {
+  width: 16px;
+  height: 16px;
+}
+/* A reply's markdown, kept tight enough for a small card. :where keeps the
+   reset weak, so the spacing rules after it win. */
+.imd :where(p, h1, h2, h3, h4, ul, ol, pre, blockquote, table) {
+  margin: 0;
+}
+.imd > * + *,
+.imd li > * + * {
+  margin-top: 8px;
+}
+.imd p,
+.imd li {
+  white-space: pre-line;
+}
+/* A spaced-out list wraps each item in <p>; the newlines around it are markup,
+   and keeping them would leave the bullet alone on its own line. */
+.imd li:has(> p, > ul, > ol, > pre) {
+  white-space: normal;
+}
+.imd h1,
+.imd h2,
+.imd h3,
+.imd h4 {
+  font-size: 1em;
+  font-weight: 700;
+}
+.imd ul,
+.imd ol {
+  padding-left: 2.2em;
+}
+.imd ul {
+  list-style: disc;
+}
+.imd ol {
+  list-style: decimal;
+}
+.imd li + li {
+  margin-top: 2px;
+}
+.imd strong {
+  font-weight: 700;
+}
+.imd code {
+  font-family: inherit;
+  background: color-mix(in srgb, var(--itext, #fff) 15%, var(--ibg, #0a0a0a));
+  border-radius: 4px;
+  padding: 0 4px;
+}
+.imd pre {
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: pre;
+  background: color-mix(in srgb, var(--itext, #fff) 15%, var(--ibg, #0a0a0a));
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.itable {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.itable table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+.itable th,
+.itable td {
+  padding: 4px 8px;
+  text-align: left;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--itext, #fff) 15%, var(--ibg, #0a0a0a));
+  overflow-wrap: normal;
+}
+.itable th {
+  color: color-mix(in srgb, var(--itext, #fff) 62%, var(--ibg, #0a0a0a));
+  font-weight: 600;
+}
+
+/* Timer: a dot beside the island, its card on hover, and the reminder. */
+.iwrap {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+.itimer-dots {
+  position: absolute;
+  left: calc(100% + 3px);
+  top: 0;
+  display: flex;
+}
+.itimer-dot {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: 14px;
+  height: 8px;
+}
+.itimer-dot i {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--ibg, #0a0a0a);
+}
+.ov-stage:not(.top) .itimer-dots {
+  top: auto;
+  bottom: 0;
+}
+.island.is-timer-open {
+  width: 280px;
+  height: 52px;
+  border-radius: 26px;
+}
+.island.is-ring {
+  width: 300px;
+  height: 56px;
+  border-radius: 28px;
+}
+.itimer-row {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+.itimer-row {
+  align-self: stretch;
+  gap: 8px;
+  padding: 0 10px 0 16px;
+  animation: irise 0.25s ease-out;
+}
+.itimer-time {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.itimer-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.itimer-btn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--itext, #fff) 14%, var(--ibg, #0a0a0a));
+  color: var(--itext, #fff);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.itimer-btn.primary {
+  background: var(--itext, #fff);
+  color: var(--ibg, #0a0a0a);
+}
+.itimer-btn svg,
+.ibell {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.itimer-btn svg {
+  width: 12px;
+  height: 12px;
+}
+.ibell {
+  width: 18px;
+  height: 18px;
+}
+
+/* Motion: the line swells under the pointer, cards grow out of it and settle
+   back into it. Kept inside the window, which only has a few spare pixels. */
+.island {
+  transform-origin: top center;
+}
+.ov-stage:not(.top) .island {
+  transform-origin: bottom center;
+}
+.island.is-idle {
+  animation: isettle 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.island.is-idle:hover {
+  width: 70px;
+  height: 12px;
+  border-radius: 6px;
+}
+.island.is-note,
+.island.is-short,
+.island.is-long {
+  animation: igrow 0.38s cubic-bezier(0.25, 1.2, 0.4, 1);
+}
+.island.is-note > *,
+.island.is-short > *,
+.island.is-long > *,
+.island.is-timer-open > *,
+.island.is-ring > * {
+  animation: irise 0.3s ease-out 0.08s backwards;
+}
+.itimer-dot i {
+  animation: ipop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.itimer-dot:hover i {
+  transform: scale(1.4);
+}
+.itimer-btn {
+  transition: transform 0.15s ease-out;
+}
+.itimer-btn:hover {
+  transform: scale(1.07);
+}
+.itimer-btn:active {
+  transform: scale(0.94);
+}
+@keyframes igrow {
+  from {
+    opacity: 0.4;
+    transform: scale(0.3, 0.2);
+  }
+}
+@keyframes isettle {
+  from {
+    transform: scale(2.2, 2);
+  }
+}
+@keyframes ipop {
+  from {
+    transform: scale(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .island,
+  .island > *,
+  .itimer-dot i,
+  .itimer-btn {
+    animation: none !important;
+    transition: none !important;
+  }
+}

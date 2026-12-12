@@ -1,0 +1,73 @@
+/* Lilo's palette, light and dark. The theme setting puts data-theme on the root
+ * (src/lib/utils/theme.ts); "system" leaves it off and follows Windows. */
+:root {
+  --l-logo-bg: #ffffff;
+  --l-side: #f1f1ee;
+  --l-panel: #fafaf8;
+  --l-card: #ffffff;
+  --l-group: #f7f7f4;
+  --l-text: #17181a;
+  --l-text-2: #4a4d51;
+  --l-muted: #5f6368;
+  --l-line: #e8e8e3;
+  --l-line-2: #d9d9d4;
+  --l-hover: #e8e8e4;
+  --l-active: #e4e4df;
+  --l-primary: #17181a;
+  --l-on-primary: #ffffff;
+  --l-accent: #d97757;
+  --l-danger: #9a3412;
+  --l-danger-wash: #fbeae4;
+  --l-danger-line: #efc9bb;
+  --l-ok-wash: #fbeee8;
+  --l-control: #d97757;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --l-logo-bg: #333331;
+    --l-side: #1a1a19;
+    --l-panel: #212120;
+    --l-card: #292927;
+    --l-group: #2f2f2d;
+    --l-text: #f1f1ee;
+    --l-text-2: #cfcfca;
+    --l-muted: #a0a29d;
+    --l-line: #383835;
+    --l-line-2: #48483f;
+    --l-hover: #2d2d2b;
+    --l-active: #383835;
+    --l-primary: #f1f1ee;
+    --l-on-primary: #17181a;
+    --l-accent: #d97757;
+    --l-danger: #f0906c;
+    --l-danger-wash: #3a251e;
+    --l-danger-line: #5c382b;
+    --l-ok-wash: #38291f;
+    --l-control: #d97757;
+  }
+}
+
+/* The same values, forced by the setting. */
+:root[data-theme="dark"] {
+  --l-logo-bg: #333331;
+  --l-side: #1a1a19;
+  --l-panel: #212120;
+  --l-card: #292927;
+  --l-group: #2f2f2d;
+  --l-text: #f1f1ee;
+  --l-text-2: #cfcfca;
+  --l-muted: #a0a29d;
+  --l-line: #383835;
+  --l-line-2: #48483f;
+  --l-hover: #2d2d2b;
+  --l-active: #383835;
+  --l-primary: #f1f1ee;
+  --l-on-primary: #17181a;
+  --l-accent: #d97757;
+  --l-danger: #f0906c;
+  --l-danger-wash: #3a251e;
+  --l-danger-line: #5c382b;
+  --l-ok-wash: #38291f;
+  --l-control: #d97757;
+}
